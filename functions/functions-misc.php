@@ -101,3 +101,6 @@ function devpress_remove_checkout_phone_field( $fields ) {
 	return $fields;
 }
 add_filter( 'woocommerce_checkout_fields', 'devpress_remove_checkout_phone_field' );
+
+// Westwood: keep the redirected /shop archive out of product-sitemap.xml (audit: Technical SEO r118)
+add_filter( 'wpseo_sitemap_post_type_archive_link', fn( $link, $type ) => $type === 'product' ? false : $link, 10, 2 );
