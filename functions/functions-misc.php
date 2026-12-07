@@ -104,3 +104,45 @@ add_filter( 'woocommerce_checkout_fields', 'devpress_remove_checkout_phone_field
 
 // Westwood: keep the redirected /shop archive out of product-sitemap.xml (audit: Technical SEO r118)
 add_filter( 'wpseo_sitemap_post_type_archive_link', fn( $link, $type ) => $type === 'product' ? false : $link, 10, 2 );
+/**
+ * Category-based product URLs
+ * Products in Merch or Effects get their own URL base instead of /instruments/:
+ *   /merch/tree-rings-t-shirt-black
+ *   /effects/foundry
+ * All other products stay on /instruments/<slug>.
+ * After deploying, go to Settings → Permalinks and click Save so the new URLs work.
+ */
+
+// Returns 'merch' or 'effects' if the product is in that category, otherwise ''.
+// To give another category its own base, add its slug here and to the rewrite rule below.
+function ww_product_base( $post ) {
+	foreach ( array( 'merch', 'effects' ) as $base ) {
+		if ( has_term( $base, 'product_cat', $post ) ) return $base;
+	}
+	return '';
+}
+
+// Change the product's URL everywhere WordPress outputs it (links, canonical, sitemap, feeds).
+// Drafts are skipped so their preview links keep working.
+add_filter( 'post_type_link', function ( $link, $post ) {
+	if ( 'product' !== $post->post_type || 'publish' !== $post->post_status ) return $link;
+	$base = ww_product_base( $post );
+	return $base ? home_url( user_trailingslashit( $base . '/' . $post->post_name ) ) : $link;
+}, 10, 2 );
+
+// Tell WordPress that /merch/<slug> and /effects/<slug> are product pages.
+add_action( 'init', function () {
+	add_rewrite_rule( '^(merch|effects)/([^/]+)/?$', 'index.php?product=$matches[2]', 'top' );
+} );
+
+// 301 any product visited on the wrong URL to its correct one,
+// e.g. the old /instruments/<merch-slug> → /merch/<merch-slug>. Keeps any query string.
+add_action( 'template_redirect', function () {
+	if ( ! is_singular( 'product' ) || is_preview() ) return;
+	$want = get_permalink();
+	$path = strtok( $_SERVER['REQUEST_URI'], '?' );
+	if ( untrailingslashit( $path ) === untrailingslashit( wp_parse_url( $want, PHP_URL_PATH ) ) ) return;
+	if ( ! empty( $_SERVER['QUERY_STRING'] ) ) $want .= '?' . $_SERVER['QUERY_STRING'];
+	wp_safe_redirect( $want, 301 );
+	exit;
+} );
