@@ -31,7 +31,7 @@ function bbloomer_translate_shippingtodiffaddr( $translated, $untranslated, $dom
    if ( ! is_admin() && 'woocommerce' === $domain ) {
       switch ( $untranslated ) {
          case 'Ship to a different address?':
-            $translated = 'Enter your delivery address below for Merch orders (T-shirts, prints etc). Please note we are currently only shipping to the UK.';
+            $translated = 'Enter your delivery address below for Merch orders (T-shirts, prints etc).';
             break;
       }
    }   
