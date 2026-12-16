@@ -146,3 +146,16 @@ add_action( 'template_redirect', function () {
 	wp_safe_redirect( $want, 301 );
 	exit;
 } );
+
+//Show £0 as free (bundled items say "Included" instead)
+function westwood_zero_price_label( $html, $cart_item ) {
+    if ( $cart_item['data']->get_price() != 0 ) {
+        return $html;
+    }
+    $label = function_exists( 'wc_pb_is_bundled_cart_item' ) && wc_pb_is_bundled_cart_item( $cart_item )
+        ? __( 'Included', 'woocommerce' )
+        : __( 'FREE', 'woocommerce' );
+    return '<span class="woocommerce-Price-amount amount">' . $label . '</span>';
+}
+add_filter( 'woocommerce_cart_item_price', fn( $h, $ci ) => westwood_zero_price_label( $h, $ci ), 10, 2 );
+add_filter( 'woocommerce_cart_item_subtotal', fn( $h, $ci ) => westwood_zero_price_label( $h, $ci ), 10, 2 );
